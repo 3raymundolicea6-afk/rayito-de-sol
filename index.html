@@ -109,6 +109,12 @@ section{padding:34px 0}
 .service .ico{font-size:28px;margin-bottom:8px}
 .service h3{font-size:1.05rem;margin-bottom:6px}
 .service p{margin:0;color:var(--muted);font-size:.94rem}
+.service{cursor:pointer;text-align:left;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.service:hover,.service:focus-visible{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--green)}
+.service:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.service:active{transform:translateY(0) scale(.99)}
+.service-link{display:block;margin-top:10px;font-size:.88rem;font-weight:800;color:var(--green)}
+section[id]{scroll-margin-top:76px}
 
 /* Aceites */
 .aceites-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:22px;box-shadow:0 2px 10px rgba(13,60,55,.05);display:grid;gap:16px}
@@ -343,10 +349,10 @@ footer a{color:inherit}
         <p>Todo lo de limpieza en un solo lugar, para la casa, la oficina o tu negocio.</p>
       </div>
       <div class="services slash-reveal">
-        <div class="service"><div class="ico" aria-hidden="true">🧴</div><h3>Líquidos de limpieza</h3><p>Cloro, detergente, suavizante, jabón para trastes y multiusos, en botella o a granel por litro.</p></div>
-        <div class="service"><div class="ico" aria-hidden="true">🧹</div><h3>Artículos de limpieza</h3><p>Escobas, trapeadores, recogedores, guantes, esponjas, fibras y cepillos para cada rincón.</p></div>
-        <div class="service"><div class="ico" aria-hidden="true">🪣</div><h3>Plásticos para el hogar</h3><p>Cubetas, botes de basura, cajas organizadoras, tinas y todo lo que necesitas para ordenar.</p></div>
-        <div class="service"><div class="ico" aria-hidden="true">🏪</div><h3>Precios de mayoreo</h3><p>Surte tu negocio, restaurante o lavandería con precios especiales por caja o por volumen.</p></div>
+        <div class="service" role="button" tabindex="0" data-filter="liquidos" aria-label="Ver líquidos de limpieza en el catálogo"><div class="ico" aria-hidden="true">🧴</div><h3>Líquidos de limpieza</h3><p>Cloro, detergente, suavizante, jabón para trastes y multiusos, en botella o a granel por litro.</p><span class="service-link">Ver en el catálogo ›</span></div>
+        <div class="service" role="button" tabindex="0" data-filter="articulos" aria-label="Ver artículos de limpieza en el catálogo"><div class="ico" aria-hidden="true">🧹</div><h3>Artículos de limpieza</h3><p>Escobas, trapeadores, recogedores, guantes, esponjas, fibras y cepillos para cada rincón.</p><span class="service-link">Ver en el catálogo ›</span></div>
+        <div class="service" role="button" tabindex="0" data-filter="plasticos" aria-label="Ver plásticos para el hogar en el catálogo"><div class="ico" aria-hidden="true">🪣</div><h3>Plásticos para el hogar</h3><p>Cubetas, botes de basura, cajas organizadoras, tinas y todo lo que necesitas para ordenar.</p><span class="service-link">Ver en el catálogo ›</span></div>
+        <div class="service" role="button" tabindex="0" data-filter="todos" aria-label="Ver todo el catálogo"><div class="ico" aria-hidden="true">🏪</div><h3>Precios de mayoreo</h3><p>Surte tu negocio, restaurante o lavandería con precios especiales por caja o por volumen.</p><span class="service-link">Ver en el catálogo ›</span></div>
       </div>
     </div>
   </section>
@@ -613,6 +619,18 @@ document.querySelectorAll(".chip").forEach(function(chip){
     chip.setAttribute("aria-pressed","true");
     renderProducts(chip.getAttribute("data-filter"));
   });
+});
+
+/* Las tarjetas de servicios llevan al catalogo con ese filtro */
+document.querySelectorAll(".service[data-filter]").forEach(function(card){
+  function go(){
+    var f = card.getAttribute("data-filter");
+    document.querySelectorAll(".chip").forEach(function(c){ c.setAttribute("aria-pressed", c.getAttribute("data-filter") === f ? "true" : "false"); });
+    renderProducts(f);
+    document.getElementById("catalogo").scrollIntoView({behavior:"smooth"});
+  }
+  card.addEventListener("click", go);
+  card.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); go(); } });
 });
 
 var toastTimer = null;
