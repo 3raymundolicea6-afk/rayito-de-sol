@@ -252,8 +252,9 @@ section{padding:34px 0}
 /* Rayita diagonal bajo cada titulo de seccion */
 .section-head h2::after{content:"";display:block;width:64px;height:6px;margin-top:10px;border-radius:2px;background:linear-gradient(90deg,var(--sun),var(--green));transform:skewX(-24deg)}
 /* Barrido diagonal al aparecer al bajar por la pagina */
-html.js-reveal .slash-reveal{opacity:0;clip-path:polygon(0 0,0 0,-24% 100%,0 100%);transform:translateY(14px)}
-html.js-reveal .slash-reveal.inview{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,0 100%);transform:translateY(0);transition:clip-path .7s cubic-bezier(.22,.61,.36,1),opacity .5s ease,transform .7s cubic-bezier(.22,.61,.36,1)}
+html.js-reveal .slash-reveal{opacity:0;transform:translateY(14px)}
+html.js-reveal .slash-reveal.inview{opacity:1;transform:translateY(0);animation:slashReveal .7s cubic-bezier(.22,.61,.36,1) both}
+@keyframes slashReveal{from{opacity:0;clip-path:polygon(0 0,0 0,-24% 100%,0 100%);transform:translateY(14px)}to{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,0 100%);transform:translateY(0)}}
 /* Entrada diagonal de las tarjetas del catalogo, con escalonado */
 @keyframes cardSlashIn{from{opacity:0;clip-path:polygon(0 0,0 0,-24% 100%,0 100%);transform:translateY(14px)}to{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,0 100%);transform:translateY(0)}}
 .card{animation:cardSlashIn .6s cubic-bezier(.22,.61,.36,1) both}
@@ -590,7 +591,7 @@ function renderProducts(filter){
         '<button class="add-btn" data-add="' + p.id + '">🛒 Agregar al carrito</button>' +
       '</div>';
     card.style.animationDelay = (((shown - 1) % 8) * 70) + "ms";
-    card.addEventListener("animationend", function(){ card.style.clipPath = "none"; });
+    card.addEventListener("animationend", function(){ card.style.animation = "none"; });
     grid.appendChild(card);
   });
   if(shown === 0){
@@ -814,12 +815,12 @@ renderCart();
   var slashEls = document.querySelectorAll(".slash-reveal");
   if(!("IntersectionObserver" in window)){
     cards.forEach(function(c){ c.classList.add("inview"); });
-    slashEls.forEach(function(c){ c.classList.add("inview"); c.style.clipPath = "none"; });
+    slashEls.forEach(function(c){ c.classList.add("inview"); setTimeout(function(){ c.style.animation = "none"; }, 750); });
     return;
   }
   var io = new IntersectionObserver(function(entries){
     entries.forEach(function(en){
-      if(en.isIntersecting){ en.target.classList.add("inview"); io.unobserve(en.target); setTimeout(function(){ en.target.style.clipPath = "none"; }, 750); }
+      if(en.isIntersecting){ en.target.classList.add("inview"); io.unobserve(en.target); setTimeout(function(){ en.target.style.animation = "none"; }, 750); }
     });
   }, {threshold:.25});
   cards.forEach(function(c){ io.observe(c); });
