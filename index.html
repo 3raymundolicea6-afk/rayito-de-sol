@@ -351,6 +351,10 @@ footer a{color:inherit}
 .hero-search{margin-top:18px}
 #buscarBtn{border:0;background:transparent;padding:0;cursor:pointer}
 .card-resaltada{outline:3px solid #d4af37;outline-offset:3px;box-shadow:0 0 0 8px rgba(212,175,55,.22)}
+
+body.vista-busqueda #nosotros .hero-logo-stage,body.vista-busqueda #nosotros .hero-grid,body.vista-busqueda #servicios,body.vista-busqueda #aceites,body.vista-busqueda #laboratorio,body.vista-busqueda #ubicacion,body.vista-busqueda footer{display:none}
+body.vista-busqueda #catalogo .section-head,body.vista-busqueda #catalogo .filters{display:none}
+body.vista-busqueda .categoria-barra{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:6px 0 14px}
 /* Vista de categoría: como una página nueva */
 .categoria-barra{display:none}
 body.vista-categoria .categoria-barra{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:6px 0 14px}
@@ -834,35 +838,57 @@ searchInput.addEventListener("input", function(){
   currentQuery = norm(searchInput.value.trim());
   clearSearchBtn.hidden = !searchInput.value;
   renderProducts();
+  if(document.body.classList.contains("vista-busqueda")){ actualizarBarraBusqueda(); }
 });
 clearSearchBtn.addEventListener("click", function(){
+  if(document.body.classList.contains("vista-busqueda")){ salirBusqueda(); return; }
   clearSearchBox();
   renderProducts();
   searchInput.focus();
 });
 
-/* Buscar: al darle a la lupa o a Enter, salta directo a la tarjeta del producto */
-function irAlProducto(){
+/* Buscar: al darle a la lupa o a Enter, muestra solo los productos que coinciden, como una página nueva, sin bajar por la página */
+function actualizarBarraBusqueda(){
+  var q = searchInput.value.trim();
+  var n = document.querySelectorAll("#catalogo .grid .card").length;
+  document.getElementById("categoriaTitulo").textContent = q ? "Resultados para «" + q + "»" : "Todos los productos";
+  document.getElementById("categoriaCuenta").textContent = n + (n === 1 ? " producto" : " productos");
+}
+function entrarBusqueda(){
   var q = searchInput.value.trim();
   if(!q){ document.getElementById("catalogo").scrollIntoView({behavior:"smooth"}); return; }
+  salirCategoria(false);
+  categoriaPushed = false;
+  document.querySelectorAll(".chip").forEach(function(c){ c.setAttribute("aria-pressed", c.getAttribute("data-filter") === "todos" ? "true" : "false"); });
+  currentQuery = norm(q);
+  renderProducts("todos");
+  document.getElementById("volverCategorias").textContent = "← Volver al catálogo";
+  document.body.classList.add("vista-busqueda");
+  actualizarBarraBusqueda();
+  searchInput.blur();
+  window.scrollTo(0, 0);
   var primera = document.querySelector("#catalogo .grid .card");
-  if(primera){
-    primera.scrollIntoView({behavior:"smooth", block:"center"});
-    primera.classList.add("card-resaltada");
-    setTimeout(function(){ primera.classList.remove("card-resaltada"); }, 2600);
-  }else{
-    document.getElementById("catalogo").scrollIntoView({behavior:"smooth"});
-  }
+  if(primera){ primera.classList.add("card-resaltada"); setTimeout(function(){ primera.classList.remove("card-resaltada"); }, 2600); }
 }
-document.getElementById("buscarBtn").addEventListener("click", irAlProducto);
-searchInput.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); irAlProducto(); } });
+function salirBusqueda(restaurar){
+  if(!document.body.classList.contains("vista-busqueda")) return;
+  document.body.classList.remove("vista-busqueda");
+  document.getElementById("volverCategorias").textContent = "← Todas las categorías";
+  clearSearchBox();
+  renderProducts("todos");
+  if(restaurar !== false){ var el = document.getElementById("servicios"); if(el) el.scrollIntoView({behavior:"smooth"}); }
+}
+document.getElementById("buscarBtn").addEventListener("click", entrarBusqueda);
+searchInput.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); entrarBusqueda(); } });
 
 /* Las tarjetas de servicios llevan al catalogo con ese filtro */
 
 /* Vista de categoría: el botón abre solo su catálogo, como una página nueva */
-var TITULO_CATEGORIA = {automotriz:"Automotriz", laboratorio:"Laboratorio", perfumeria:"Perfumería", liquidos:"Líquidos de limpieza", articulos:"Artículos de limpieza", plasticos:"Plásticos para el hogar", todos:"Todo el catálogo"};
+var TITULO_CATEGORIA = {automotriz:"Automotriz", laboratorio:"Laboratorio", perfumeria:"Perfumería", liquidos:"Líquidos de limpieza", articulos:"Artículos de limpieza", plasticos:"Plásticos para el hogar", insecticidas:"Insecticidas",todos:"Todo el catálogo"};
 var categoriaPushed = false;
 function entrarCategoria(f){
+  document.body.classList.remove("vista-busqueda");
+  document.getElementById("volverCategorias").textContent = "← Todas las categorías";
   document.querySelectorAll(".chip").forEach(function(c){ c.setAttribute("aria-pressed", c.getAttribute("data-filter") === f ? "true" : "false"); });
   clearSearchBox();
   renderProducts(f);
@@ -881,7 +907,7 @@ function salirCategoria(restaurar){
   renderProducts("todos");
   if(restaurar !== false){ var el = document.getElementById("servicios"); if(el) el.scrollIntoView({behavior:"smooth"}); }
 }
-document.getElementById("volverCategorias").addEventListener("click", function(){ if(categoriaPushed){ categoriaPushed = false; try{ history.back(); return; }catch(err){} } salirCategoria(); });
+document.getElementById("volverCategorias").addEventListener("click", function(){ if(document.body.classList.contains("vista-busqueda")){ salirBusqueda(); return; } if(categoriaPushed){ categoriaPushed = false; try{ history.back(); return; }catch(err){} } salirCategoria(); });
 
 document.querySelectorAll(".service").forEach(function(card){
   function go(){
@@ -1104,7 +1130,7 @@ function closeDetail(fromHistory){
   }
 }
 document.getElementById("pBack").addEventListener("click", function(){ closeDetail(false); });
-window.addEventListener("popstate", function(){ if(!detailView.hidden){ closeDetail(true); return; } if(document.body.classList.contains("vista-categoria")){ categoriaPushed = false; salirCategoria(false); } });
+window.addEventListener("popstate", function(){ if(!detailView.hidden){ closeDetail(true); return; } if(document.body.classList.contains("vista-categoria")){ categoriaPushed = false; salirCategoria(false); } if(document.body.classList.contains("vista-busqueda")){ salirBusqueda(false); } });
 document.getElementById("pThumbs").addEventListener("click", function(e){
   var b = e.target.closest("[data-thumb]");
   if(!b || !currentDetail) return;
