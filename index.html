@@ -293,10 +293,10 @@ html.js-reveal .slash-reveal.inview{opacity:1;transform:translateY(0);animation:
 .detail-view.slash-in{animation:detailSlashIn .45s cubic-bezier(.22,.61,.36,1) both}
 
 /* Foto de cremas, aceites y jarabes (visor) */
-.aceites-items li[role="button"]{cursor:pointer;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
-.aceites-items li[role="button"]:hover,.aceites-items li[role="button"]:focus-visible{border-color:var(--green);transform:translateY(-2px);box-shadow:0 4px 12px rgba(13,60,55,.12)}
-.aceites-items li[role="button"]:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
-.aceites-items li[role="button"]:active{transform:translateY(0) scale(.97)}
+.aceites-items li[role="button"],.lab-items li[role="button"]{cursor:pointer;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
+.aceites-items li[role="button"]:hover,.aceites-items li[role="button"]:focus-visible,.lab-items li[role="button"]:hover,.lab-items li[role="button"]:focus-visible{border-color:var(--green);transform:translateY(-2px);box-shadow:0 4px 12px rgba(13,60,55,.12)}
+.aceites-items li[role="button"]:focus-visible,.lab-items li[role="button"]:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.aceites-items li[role="button"]:active,.lab-items li[role="button"]:active{transform:translateY(0) scale(.97)}
 .oil-lightbox{position:fixed;inset:0;z-index:80;background:rgba(10,20,12,.72);display:grid;place-items:center;padding:16px}
 .oil-lightbox[hidden]{display:none}
 .zoom-lb{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.95);display:flex;align-items:center;justify-content:center}
@@ -520,7 +520,7 @@ body.vista-categoria #bandaCatalogo,body.vista-busqueda #bandaCatalogo{display:n
             <span>Venta por menudeo</span>
           </div>
         </div>
-        <a class="btn btn-primary" href="https://wa.me/525632082782?text=Hola%2C%20Rayito%20de%20Sol%20%F0%9F%A7%B4%20Quiero%20preguntar%20por%20los%20aceites%20corporales%20y%20para%20el%20dolor%20que%20tienen%20disponibles." target="_blank" rel="noopener">💬 Preguntar por los aceites</a>
+        
       </div>
     </div>
   </section>
@@ -549,7 +549,7 @@ body.vista-categoria #bandaCatalogo,body.vista-busqueda #bandaCatalogo{display:n
             </div>
           </div>
         </div>
-        <a class="btn btn-primary" href="https://wa.me/525632082782?text=Hola%2C%20Rayito%20de%20Sol%20%F0%9F%A7%B4%20Quiero%20preguntar%20por%20los%20productos%20de%20laboratorio%20en%20polvo." target="_blank" rel="noopener">💬 Preguntar por el laboratorio</a>
+        
       </div>
     </div>
   </section>
@@ -1019,6 +1019,31 @@ document.querySelectorAll(".aceites-items").forEach(function(ul, idx){
     var real = false;
     if(prod && prod.img){ img = prod.img; real = true; }
     function open(){ if(prod && idx === 1){ openDetail(pid); } else { openOil(name, kind, img, real); } }
+    li.addEventListener("click", open);
+    li.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); open(); } });
+  });
+});
+
+var LAB_ID_BY_NAME = {
+  "alcanfor": "pastilla-alcanfor",
+  "piedra lumbre": "piedra-lumbre",
+  "perlas de éter": "perlas-eter",
+  "óxido de zinc": "oxido-zinc",
+  "boro": "borax",
+  "ácido bórico": "acido-borico"
+};
+document.querySelectorAll(".lab-items").forEach(function(ul){
+  ul.querySelectorAll("li").forEach(function(li){
+    var name = li.textContent.trim();
+    li.setAttribute("role", "button");
+    li.setAttribute("tabindex", "0");
+    var pid = LAB_ID_BY_NAME[name.toLowerCase()];
+    var prod = pid ? PRODUCTS.find(function(x){ return x.id === pid; }) : null;
+    var img = OIL_IMG_ACEITE;
+    var real = false;
+    if(prod && prod.img){ img = prod.img; real = true; }
+    if(prod){ li.setAttribute("aria-label", "Ver tarjeta de " + name); } else { li.setAttribute("aria-label", "Ver foto de " + name); }
+    function open(){ if(prod){ openDetail(pid); } else { openOil(name, "Laboratorio", img, real); } }
     li.addEventListener("click", open);
     li.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); open(); } });
   });
