@@ -234,6 +234,19 @@ section[id]{scroll-margin-top:76px}
 .drawer-foot .note{font-size:.82rem;color:var(--muted);margin:0 0 12px}
 .wa-btn{width:100%;background:#1faa55;color:#fff;border:0;border-radius:12px;padding:14px;font-weight:800;font-size:1.02rem;min-height:54px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
 .wa-btn.disabled{opacity:.45;pointer-events:none}
+/* Formulario de pedido (nombre, teléfono y entrega) */
+.checkout{margin:0 0 12px;padding:12px;border:1.5px solid var(--sun);border-radius:12px;background:var(--sun-soft)}
+.checkout-title{font-weight:800;margin:0 0 4px;font-size:1rem}
+.checkout-label{display:block;font-weight:700;font-size:.9rem;margin:10px 0 5px}
+.checkout-input{width:100%;box-sizing:border-box;border:1.5px solid var(--border);border-radius:10px;padding:11px 12px;font-size:1rem;background:#fff;color:#222}
+.checkout-input:focus{outline:3px solid var(--sun);outline-offset:1px}
+.entrega-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.entrega-btn{border:2px solid var(--sun);background:#fff;border-radius:12px;padding:12px 8px;font-weight:800;font-size:.92rem;min-height:54px;color:#222}
+.entrega-btn.selected{background:var(--sun);color:#231a00}
+.horario-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.horario-btn{border:2px solid var(--sun);background:#fff;border-radius:10px;padding:10px 4px;font-weight:800;font-size:1rem;color:#222}
+.horario-btn.selected{background:var(--sun);color:#231a00}
+.checkout-error{color:#b3261e;font-weight:700;font-size:.9rem;margin:10px 0 0}
 .wa-hint{display:flex;gap:8px;align-items:flex-start;background:var(--sun-soft);border:2px solid var(--sun);border-radius:12px;padding:12px 14px;margin:10px 0 0;font-size:1rem;line-height:1.45;color:var(--ink);font-weight:700}
 .wa-hint .ico{font-size:22px;line-height:1.3;flex:0 0 auto}
 .wa-hint strong{font-weight:800}
@@ -658,6 +671,29 @@ body.vista-categoria #bandaCatalogo,body.vista-busqueda #bandaCatalogo{display:n
     <div class="total-row"><span>Total</span><span class="t" id="cartTotal">$0</span></div>
     <p class="note">Al confirmar, se abre WhatsApp con tu pedido listo para enviar. Pagas al recoger o contra entrega.</p>
     <p class="cart-note"><span aria-hidden="true">🛵</span><span><strong>¡Te llevamos tu pedido!</strong> Si es edificio, te lo entregamos abajo, en la entrada de la puerta del edificio.</span></p>
+    <div class="checkout" id="checkoutForm">
+      <p class="checkout-title">Tus datos para el pedido</p>
+      <label class="checkout-label" for="coNombre">Tu nombre</label>
+      <input class="checkout-input" id="coNombre" type="text" placeholder="Escribe tu nombre" autocomplete="name">
+      <label class="checkout-label" for="coTelefono">Tu teléfono de WhatsApp</label>
+      <input class="checkout-input" id="coTelefono" type="tel" inputmode="numeric" maxlength="10" placeholder="10 dígitos" autocomplete="tel">
+      <p class="checkout-label">¿Cómo quieres tu pedido?</p>
+      <div class="entrega-btns">
+        <button type="button" class="entrega-btn" id="btnRecoger">🏪 Paso a recoger</button>
+        <button type="button" class="entrega-btn" id="btnDomicilio">🛵 Enviarlo a domicilio</button>
+      </div>
+      <div id="campoRecoger" hidden>
+        <label class="checkout-label" for="coHoraRecoger">¿A qué hora pasas a recoger?</label>
+        <input class="checkout-input" id="coHoraRecoger" type="time">
+      </div>
+      <div id="campoDomicilio" hidden>
+        <label class="checkout-label" for="coDireccion">Dirección de entrega</label>
+        <input class="checkout-input" id="coDireccion" type="text" placeholder="Calle, número, colonia..." autocomplete="street-address">
+        <p class="checkout-label">Horario de entrega (de 11 de la mañana a 2 de la tarde)</p>
+        <div class="horario-btns" id="horarioBtns"></div>
+      </div>
+      <p class="checkout-error" id="checkoutError" hidden></p>
+    </div>
     <a class="wa-btn disabled" id="waOrder" href="#" target="_blank" rel="noopener">💬 Pedir por WhatsApp</a>
     <p class="wa-hint" role="note"><span class="ico" aria-hidden="true">👉</span><span><strong>Al abrirse WhatsApp, pulsa Enviar para mandar tu pedido.</strong></span></p>
     <button class="clear-btn" id="clearCart">Vaciar carrito</button>
@@ -1074,6 +1110,174 @@ function cartCountTotal(){
   return {n:n, total:total};
 }
 
+/* Pedido con registro en MiComisión + entrega (paso a recoger / a domicilio).
+   Al tocar «Pedir por WhatsApp»: se valida el formulario, se registra el
+   pedido en la hoja MiComisión (puente) y se abre el WhatsApp de la TIENDA
+   con el pedido listo. El registro nunca bloquea ni rompe el WhatsApp:
+   si el puente falla, el pedido se abre igual y el error solo queda en consola. */
+var PUENTE_URL = "https://script.google.com/macros/s/AKfycbz_OO3Z9CAwwMrrP_QtlodDsD-GBksSmkQO5NEeEXPsHAuwRw-sg9Bn0eHgxoxBQKGF/exec";
+var WA_TIENDA = "525532853112"; /* número de PRUEBA de la tienda; luego se cambia por el real */
+var COMISION_LIQUIDOS_PCT = 10; /* % cuando el pedido es solo líquidos o mezclado */
+var COMISION_OTROS_FIJA = 5; /* $ fijos cuando el pedido es solo de otros productos */
+var COMISION_MEZCLADO_FIJA = 3; /* $ fijos por los otros productos en pedido mezclado */
+/* Horario de reparto (tentativo, se puede cambiar): de 11 de la mañana a 2 de la tarde */
+var HORARIO_REPARTO_INICIO = 11;
+var HORARIO_REPARTO_FIN = 14;
+
+var modoEntrega = ""; /* "recoger" | "domicilio" */
+var horaReparto = ""; /* "11:00".."14:00", elegida con los botones */
+var ultimoPedidoLineas = [];
+
+function redondear(n){ return Math.round(n * 100) / 100; }
+
+function mostrarError(msg){
+  var el = document.getElementById("checkoutError");
+  if(!msg){ el.hidden = true; el.textContent = ""; return; }
+  el.textContent = msg;
+  el.hidden = false;
+}
+
+function elegirEntrega(modo){
+  modoEntrega = modo;
+  document.getElementById("btnRecoger").classList.toggle("selected", modo === "recoger");
+  document.getElementById("btnDomicilio").classList.toggle("selected", modo === "domicilio");
+  document.getElementById("campoRecoger").hidden = (modo !== "recoger");
+  document.getElementById("campoDomicilio").hidden = (modo !== "domicilio");
+  mostrarError("");
+}
+document.getElementById("btnRecoger").addEventListener("click", function(){ elegirEntrega("recoger"); });
+document.getElementById("btnDomicilio").addEventListener("click", function(){ elegirEntrega("domicilio"); });
+
+/* Botones de horario de entrega, generados desde HORARIO_REPARTO_INICIO/FIN */
+(function construirHorarios(){
+  var cont = document.getElementById("horarioBtns");
+  for(var h = HORARIO_REPARTO_INICIO; h <= HORARIO_REPARTO_FIN; h++){
+    var hh = (h < 10 ? "0" : "") + h + ":00";
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "horario-btn";
+    b.setAttribute("data-hora", hh);
+    b.textContent = hh;
+    b.addEventListener("click", function(){
+      horaReparto = this.getAttribute("data-hora");
+      var btns = cont.querySelectorAll(".horario-btn");
+      for(var i = 0; i < btns.length; i++) btns[i].classList.remove("selected");
+      this.classList.add("selected");
+      mostrarError("");
+    });
+    cont.appendChild(b);
+  }
+})();
+
+/* Comisión de Rayito según la sección de cada producto (campo cat):
+   solo líquidos → 10% del total; solo otros → $5 fijos;
+   mezclado → 10% del subtotal de líquidos + $3 fijos. */
+function calcularComisionRayito(){
+  var subLiquidos = 0, subOtros = 0;
+  Object.keys(cart).forEach(function(id){
+    var p = PRODUCTS.find(function(x){ return x.id === id; });
+    if(!p) return;
+    if(p.cat === "liquidos") subLiquidos += p.price * cart[id];
+    else subOtros += p.price * cart[id];
+  });
+  var porcentaje, comision, tipo;
+  if(subOtros === 0){
+    porcentaje = COMISION_LIQUIDOS_PCT;
+    comision = redondear(subLiquidos * porcentaje / 100);
+    tipo = "solo líquidos";
+  }else if(subLiquidos === 0){
+    porcentaje = 0;
+    comision = COMISION_OTROS_FIJA;
+    tipo = "solo otros";
+  }else{
+    porcentaje = COMISION_LIQUIDOS_PCT;
+    comision = redondear(subLiquidos * porcentaje / 100 + COMISION_MEZCLADO_FIJA);
+    tipo = "mezclado";
+  }
+  return {tipo:tipo, porcentaje:porcentaje, comision:comision, total:subLiquidos + subOtros};
+}
+
+function armarArticulos(){
+  var partes = [];
+  Object.keys(cart).forEach(function(id){
+    var p = PRODUCTS.find(function(x){ return x.id === id; });
+    if(p) partes.push(cart[id] + "x " + p.name + " $" + (p.price * cart[id]));
+  });
+  return partes.join("; ");
+}
+
+function armarLineasBase(){
+  var info = cartCountTotal();
+  var lines = ["Hola, Rayito de Sol 🧴 Quiero hacer este pedido:", ""];
+  Object.keys(cart).forEach(function(id){
+    var p = PRODUCTS.find(function(x){ return x.id === id; });
+    lines.push("• " + cart[id] + " × " + p.name + (p.unit ? " (" + p.unit + ")" : "") + " — " + money(p.price * cart[id]));
+  });
+  lines.push("", "Total: " + money(info.total) + " MXN");
+  return lines;
+}
+
+/* Manda el pedido al puente (hoja MiComisión + correo a Raymundo).
+   Fire-and-forget: no se espera la respuesta y un fallo nunca rompe el pedido.
+   OJO: el puente actual NO tiene columna de entrega, así que la entrega viaja
+   también dentro de «articulos» (y como parámetro entrega=) para que quede en
+   la hoja y en el correo. Si el puente gana una columna Entrega, ya llega sola. */
+function mandarPedidoAMiComision(d){
+  try{
+    var ctrl = new AbortController();
+    var t = setTimeout(function(){ ctrl.abort(); }, 8000);
+    var q = new URLSearchParams({
+      accion:"registrar", origen:"rayito", negocio:"Rayito de Sol",
+      cliente:d.cliente, telefono:d.telefono, articulos:d.articulos,
+      total:String(d.total), porcentaje:String(d.porcentaje),
+      comision:String(d.comision), neto:String(d.neto), entrega:d.entrega
+    });
+    fetch(PUENTE_URL + "?" + q.toString(), {signal:ctrl.signal, mode:"no-cors"})
+      .then(function(){ clearTimeout(t); })
+      .catch(function(err){ clearTimeout(t); console.warn("No se pudo registrar el pedido en MiComisión:", err); });
+  }catch(err){ console.warn("No se pudo registrar el pedido en MiComisión:", err); }
+}
+
+function enviarPedido(){
+  var info = cartCountTotal();
+  if(info.n === 0) return;
+  var nombre = document.getElementById("coNombre").value.trim();
+  if(!nombre){ mostrarError("Escribe tu nombre para hacer el pedido."); document.getElementById("coNombre").focus(); return; }
+  var tel = document.getElementById("coTelefono").value.replace(/\D/g, "");
+  if(tel.length !== 10){ mostrarError("Escribe tu teléfono de WhatsApp con 10 dígitos."); document.getElementById("coTelefono").focus(); return; }
+  if(modoEntrega !== "recoger" && modoEntrega !== "domicilio"){ mostrarError("Elige cómo quieres tu pedido: paso a recoger o envío a domicilio."); return; }
+  var entrega = "", lineaEntrega = "";
+  if(modoEntrega === "recoger"){
+    var horaR = document.getElementById("coHoraRecoger").value;
+    if(!horaR){ mostrarError("¿A qué hora pasas a recoger? Elige la hora."); document.getElementById("coHoraRecoger").focus(); return; }
+    entrega = "Paso a recoger, hora: " + horaR;
+    lineaEntrega = "Paso a recoger a las " + horaR;
+  }else{
+    var dir = document.getElementById("coDireccion").value.trim();
+    if(!dir){ mostrarError("Escribe la dirección de entrega."); document.getElementById("coDireccion").focus(); return; }
+    if(!horaReparto){ mostrarError("Elige el horario de entrega."); return; }
+    entrega = "A domicilio, hora: " + horaReparto + ", dirección: " + dir;
+    lineaEntrega = "Entrega a domicilio a las " + horaReparto + " — Dirección: " + dir;
+  }
+  mostrarError("");
+  var com = calcularComisionRayito();
+  mandarPedidoAMiComision({
+    cliente:nombre, telefono:tel,
+    articulos:armarArticulos() + "; Entrega: " + entrega,
+    entrega:entrega, total:com.total, porcentaje:com.porcentaje,
+    comision:com.comision, neto:redondear(com.total - com.comision)
+  });
+  var lines = ultimoPedidoLineas.slice();
+  lines.push("", "Nombre: " + nombre, "Teléfono: " + tel, lineaEntrega, "¡Gracias!");
+  window.open("https://wa.me/" + WA_TIENDA + "?text=" + encodeURIComponent(lines.join("\n")), "_blank");
+  showToast("Abriendo WhatsApp con tu pedido…");
+}
+
+document.getElementById("waOrder").addEventListener("click", function(e){
+  e.preventDefault();
+  enviarPedido();
+});
+
 function renderCart(){
   var box = document.getElementById("cartItems");
   var info = cartCountTotal();
@@ -1083,6 +1287,7 @@ function renderCart(){
   if(info.n === 0){
     box.innerHTML = '<div class="empty-cart"><div class="big">🧴</div><p><strong>Tu carrito está vacío.</strong></p><p>Agrega productos del catálogo y aquí aparecerán.</p></div>';
     wa.classList.add("disabled"); wa.removeAttribute("href");
+    document.getElementById("checkoutForm").style.display = "none";
     return;
   }
   box.innerHTML = "";
@@ -1100,14 +1305,11 @@ function renderCart(){
       '<span class="line-total">' + money(p.price * qty) + '</span>';
     box.appendChild(row);
   });
-  var lines = ["Hola, Rayito de Sol 🧴 Quiero hacer este pedido:", ""];
-  Object.keys(cart).forEach(function(id){
-    var p = PRODUCTS.find(function(x){ return x.id === id; });
-    lines.push("• " + cart[id] + " × " + p.name + (p.unit ? " (" + p.unit + ")" : "") + " — " + money(p.price * cart[id]));
-  });
-  lines.push("", "Total: " + money(info.total) + " MXN", "¡Gracias!");
-  wa.href = "https://wa.me/525632082782?text=" + encodeURIComponent(lines.join("\n"));
+  var lines = armarLineasBase();
+  ultimoPedidoLineas = lines;
+  wa.href = "https://wa.me/" + WA_TIENDA + "?text=" + encodeURIComponent(lines.join("\n"));
   wa.classList.remove("disabled");
+  document.getElementById("checkoutForm").style.display = "";
 }
 
 function addToCart(id, btn){
