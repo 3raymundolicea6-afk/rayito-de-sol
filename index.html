@@ -682,7 +682,7 @@ body.vista-categoria #bandaCatalogo,body.vista-busqueda #bandaCatalogo{display:n
       <div id="campoCliente">
         <label class="checkout-label" for="coNombre">Tu nombre</label>
         <input class="checkout-input" id="coNombre" type="text" placeholder="¿Cómo te llamas?" autocomplete="name">
-        <div id="campoTelefono" hidden>
+        <div id="campoTelefono">
           <label class="checkout-label" for="coTelefono">Tu celular</label>
           <input class="checkout-input" id="coTelefono" type="tel" placeholder="10 dígitos" autocomplete="tel" inputmode="tel">
         </div>
@@ -1149,7 +1149,6 @@ function elegirEntrega(modo){
   document.getElementById("btnDomicilio").classList.toggle("selected", modo === "domicilio");
   document.getElementById("campoRecoger").hidden = (modo !== "recoger");
   document.getElementById("campoDomicilio").hidden = (modo !== "domicilio");
-  document.getElementById("campoTelefono").hidden = (modo !== "domicilio");
   mostrarError("");
 }
 document.getElementById("btnRecoger").addEventListener("click", function(){ elegirEntrega("recoger"); });
@@ -1272,7 +1271,7 @@ function enviarPedido(){
   if(modoEntrega !== "recoger" && modoEntrega !== "domicilio"){ mostrarError("Elige cómo quieres tu pedido: paso a recoger o envío a domicilio."); return; }
   var nombre = document.getElementById("coNombre").value.trim();
   if(!nombre){ mostrarError("Escribe tu nombre para saber quién pide."); document.getElementById("coNombre").focus(); return; }
-  var tel = "", dir = "";
+  var tel = document.getElementById("coTelefono").value.trim(), dir = "";
   var entrega = "", lineaEntrega = "";
   if(modoEntrega === "recoger"){
     var horaR = document.getElementById("coHoraRecoger").value;
@@ -1280,7 +1279,6 @@ function enviarPedido(){
     entrega = "Paso a recoger, hora: " + horaR;
     lineaEntrega = "Paso a recoger a las " + horaR;
   }else{
-    tel = document.getElementById("coTelefono").value.trim();
     if(!tel){ mostrarError("Escribe tu celular para avisarte de tu entrega."); document.getElementById("coTelefono").focus(); return; }
     dir = document.getElementById("coDireccion").value.trim();
     if(!dir){ mostrarError("Escribe la dirección de entrega."); document.getElementById("coDireccion").focus(); return; }
