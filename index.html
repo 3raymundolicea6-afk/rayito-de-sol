@@ -56,9 +56,9 @@ header{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px s
 .header-in{display:flex;align-items:center;gap:12px;padding:10px 0}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);min-height:44px}
 .logo-img{width:52px;height:52px;flex:0 0 52px;object-fit:contain;background:#fff;border:1px solid var(--border);border-radius:14px;padding:2px}
-.hero-logo-stage{width:fit-content;max-width:94vw;margin:0 auto 22px;padding:28px 34px;background:radial-gradient(ellipse 92% 88% at 50% 45%,#fffbe9 0%,#fdf0bc 52%,rgba(253,240,188,0) 78%)}
-@media (prefers-color-scheme: dark){.hero-logo-stage{background:radial-gradient(ellipse 92% 88% at 50% 45%,rgba(240,180,41,.30) 0%,rgba(240,180,41,.13) 52%,rgba(240,180,41,0) 78%)}}
-.hero-logo{display:block;width:min(300px,82vw);height:auto;aspect-ratio:1/1;object-fit:contain;border-radius:42%;filter:drop-shadow(0 16px 16px rgba(146,104,10,.30));animation:logoFloat 5.5s ease-in-out infinite} video.hero-logo{border-radius:28px}
+.hero-logo-stage{width:100%;max-width:none;margin:0;padding:0;background:none}
+@media (prefers-color-scheme: dark){.hero-logo-stage{background:none}}
+.hero-logo{display:block;width:min(300px,82vw);height:auto;aspect-ratio:1/1;object-fit:contain;border-radius:42%;filter:drop-shadow(0 16px 16px rgba(146,104,10,.30));animation:logoFloat 5.5s ease-in-out infinite} video.hero-logo{width:100%;max-width:none;border-radius:0;animation:none;filter:none}
 @media(min-width:860px){.hero-logo{width:340px}}
 @keyframes logoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
 .foot-brand{display:flex;align-items:center;gap:10px}
@@ -426,11 +426,11 @@ body.vista-categoria #bandaCatalogo,body.vista-busqueda #bandaCatalogo{display:n
 </header>
 
 <main id="inicio">
-  <!-- Presentación -->
-  <div class="wrap hero" id="nosotros">
-    <div class="hero-logo-stage">
+   <div class="hero-logo-stage">
       <video class="hero-logo" src="logo-animado.mp4" poster="logo-animado-poster.jpg" autoplay muted playsinline preload="auto"></video>
     </div>
+  <!-- Presentación -->
+  <div class="wrap hero" id="nosotros">
     <div class="hero-grid">
       <div>
         <span class="tag">🧴 Jarciería · Limpieza, líquidos y plásticos</span>
