@@ -296,6 +296,11 @@ html.js-reveal .slash-reveal.inview{opacity:1;transform:translateY(0);animation:
 /* Entrada diagonal de las tarjetas del catalogo, con escalonado */
 @keyframes cardFadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 .card{animation:cardFadeIn .35s ease-out both}
+/* Tarjetas en blanco de Plasticos: mismo tamano y forma que una tarjeta, solo el letrero */
+.tarjeta-vacia{display:flex;align-items:center;justify-content:center;min-height:360px;text-align:center;padding:20px 14px}
+.tarjeta-vacia .vacia-letrero{display:flex;flex-direction:column;gap:10px;align-items:center}
+.tarjeta-vacia strong{font-size:1.25rem;font-weight:800;letter-spacing:.06em;color:var(--sun-strong)}
+.tarjeta-vacia span{font-size:.9rem;color:var(--muted);line-height:1.4}
 /* Brillo diagonal que cruza la foto al pasar el dedo o el mouse */
 .card-photo::after{content:"";position:absolute;top:-25%;bottom:-25%;left:-75%;width:45%;background:linear-gradient(100deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.5) 50%,rgba(255,255,255,0) 100%);transform:skewX(-18deg);transition:left .7s ease;z-index:2;pointer-events:none}
 .card:hover .card-photo::after,.card:focus-within .card-photo::after{left:135%}
@@ -902,6 +907,14 @@ function renderProducts(filter){
     card.addEventListener("animationend", function(){ card.style.animation = "none"; });
     grid.appendChild(card);
   });
+  if(filter === "plasticos" && !q){
+    for(var i = 0; i < 6; i++){
+      var ph = document.createElement("article");
+      ph.className = "card tarjeta-vacia";
+      ph.innerHTML = '<div class="vacia-letrero"><strong>EN CONSTRUCCIÓN</strong><span>estamos agregando muchos más productos para tu comodidad</span></div>';
+      grid.appendChild(ph);
+    }
+  }
   if(shown === 0){
     var empty = document.createElement("div");
     empty.className = "empty-filter";
@@ -951,7 +964,7 @@ clearSearchBtn.addEventListener("click", function(){
 /* Buscar: al darle a la lupa o a Enter, muestra solo los productos que coinciden, como una página nueva, sin bajar por la página */
 function actualizarBarraBusqueda(){
   var q = searchInput.value.trim();
-  var n = document.querySelectorAll("#catalogo .grid .card").length;
+  var n = document.querySelectorAll("#catalogo .grid .card[data-detail]").length;
   document.getElementById("categoriaTitulo").textContent = q ? "Resultados para «" + q + "»" : "Todos los productos";
   document.getElementById("categoriaCuenta").textContent = n + (n === 1 ? " producto" : " productos");
 }
